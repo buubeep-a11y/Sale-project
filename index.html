@@ -632,26 +632,27 @@ window.SteelData = (function() {
       }
     }
     return [
-    { sku: "RB-DB10-SD40", name: "Deformed Bar DB10", grade: "SD40", unit: "ton", stock: 142.5, reserved: 28.3, lowAt: 50, price: 24800, category: "Rebar" },
-    { sku: "RB-DB12-SD40", name: "Deformed Bar DB12", grade: "SD40", unit: "ton", stock: 186.2, reserved: 41.7, lowAt: 60, price: 24600, category: "Rebar" },
-    { sku: "RB-DB16-SD50", name: "Deformed Bar DB16", grade: "SD50", unit: "ton", stock: 38.4, reserved: 12.0, lowAt: 50, price: 25400, category: "Rebar" },
-    { sku: "RB-DB20-SD50", name: "Deformed Bar DB20", grade: "SD50", unit: "ton", stock: 95.7, reserved: 18.2, lowAt: 60, price: 25200, category: "Rebar" },
-    { sku: "RB-DB25-SD50", name: "Deformed Bar DB25", grade: "SD50", unit: "ton", stock: 22.1, reserved: 8.4, lowAt: 40, price: 25600, category: "Rebar" },
-    { sku: "HB-H200-SS400", name: "H-Beam 200×200", grade: "SS400", unit: "pcs", stock: 312, reserved: 64, lowAt: 100, price: 8400, category: "Beams" },
-    { sku: "HB-H300-SS400", name: "H-Beam 300×300", grade: "SS400", unit: "pcs", stock: 178, reserved: 32, lowAt: 80, price: 14200, category: "Beams" },
-    { sku: "IB-I150-A36", name: "I-Beam 150", grade: "A36", unit: "pcs", stock: 86, reserved: 18, lowAt: 50, price: 6200, category: "Beams" },
-    { sku: "PL-SH6-A36", name: "Steel Plate 6mm", grade: "A36", unit: "sheet", stock: 412, reserved: 88, lowAt: 150, price: 3800, category: "Plates" },
-    { sku: "PL-SH10-A36", name: "Steel Plate 10mm", grade: "A36", unit: "sheet", stock: 234, reserved: 41, lowAt: 100, price: 6200, category: "Plates" },
-    { sku: "PL-SH16-S275", name: "Steel Plate 16mm", grade: "S275", unit: "sheet", stock: 28, reserved: 14, lowAt: 50, price: 9800, category: "Plates" },
-    { sku: "CO-HRC-2.0", name: "Hot Rolled Coil 2.0mm", grade: "SS400", unit: "ton", stock: 248.3, reserved: 52.4, lowAt: 120, price: 22400, category: "Coils" },
-    { sku: "CO-CRC-1.2", name: "Cold Rolled Coil 1.2mm", grade: "SPCC", unit: "ton", stock: 164.8, reserved: 28.6, lowAt: 80, price: 26800, category: "Coils" },
-    { sku: "PI-GP50-SS400", name: "Galvanized Pipe 50mm", grade: "SS400", unit: "pcs", stock: 624, reserved: 142, lowAt: 200, price: 1820, category: "Pipes" },
-    { sku: "PI-BS100-SS400", name: "Black Steel Pipe 100mm", grade: "SS400", unit: "pcs", stock: 218, reserved: 56, lowAt: 100, price: 3640, category: "Pipes" },
-    { sku: "WR-SR9-SR24", name: "Wire Rod SR9", grade: "SR24", unit: "ton", stock: 184.6, reserved: 32.8, lowAt: 80, price: 23200, category: "Wire" },
-    { sku: "AB-L50-SS400", name: "Angle Bar 50×50×5", grade: "SS400", unit: "pcs", stock: 482, reserved: 96, lowAt: 200, price: 940, category: "Angle" },
-    { sku: "CH-C100-SS400", name: "Channel C100×50", grade: "SS400", unit: "pcs", stock: 156, reserved: 28, lowAt: 80, price: 2840, category: "Channel" },
-  ];
-
+    { code: "RB-DB10-SD40", name: "Deformed Bar DB10", grade: "SD40", size: "10mm", length: "12m", unit: "kg", stock_qty: 142500, min_stock: 50000, price_per_kg: 24.8, category: "Rebar" },
+    { code: "RB-DB12-SD40", name: "Deformed Bar DB12", grade: "SD40", size: "12mm", length: "12m", unit: "kg", stock_qty: 186200, min_stock: 60000, price_per_kg: 24.6, category: "Rebar" },
+    { code: "RB-DB16-SD50", name: "Deformed Bar DB16", grade: "SD50", size: "16mm", length: "12m", unit: "kg", stock_qty: 38400, min_stock: 50000, price_per_kg: 25.4, category: "Rebar" },
+    { code: "RB-DB20-SD50", name: "Deformed Bar DB20", grade: "SD50", size: "20mm", length: "12m", unit: "kg", stock_qty: 95700, min_stock: 60000, price_per_kg: 25.2, category: "Rebar" },
+    { code: "RB-DB25-SD50", name: "Deformed Bar DB25", grade: "SD50", size: "25mm", length: "12m", unit: "kg", stock_qty: 22100, min_stock: 40000, price_per_kg: 25.6, category: "Rebar" },
+    { code: "HB-H200-SS400", name: "H-Beam 200×200", grade: "SS400", size: "200×200mm", length: "10m", unit: "kg", stock_qty: 12480, min_stock: 10000, price_per_kg: 8.4, category: "Beams" },
+    { code: "HB-H300-SS400", name: "H-Beam 300×300", grade: "SS400", size: "300×300mm", length: "10m", unit: "kg", stock_qty: 10680, min_stock: 8000, price_per_kg: 14.2, category: "Beams" },
+    { code: "IB-I150-A36", name: "I-Beam 150", grade: "A36", size: "150mm", length: "10m", unit: "kg", stock_qty: 5160, min_stock: 5000, price_per_kg: 6.2, category: "Beams" },
+    { code: "PL-SH6-A36", name: "Steel Plate 6mm", grade: "A36", size: "6mm", length: "2000×1000mm", unit: "kg", stock_qty: 58680, min_stock: 15000, price_per_kg: 3.8, category: "Plates" },
+    { code: "PL-SH10-A36", name: "Steel Plate 10mm", grade: "A36", size: "10mm", length: "2000×1000mm", unit: "kg", stock_qty: 58500, min_stock: 10000, price_per_kg: 6.2, category: "Plates" },
+    { code: "PL-SH16-S275", name: "Steel Plate 16mm", grade: "S275", size: "16mm", length: "2000×1000mm", unit: "kg", stock_qty: 50400, min_stock: 5000, price_per_kg: 9.8, category: "Plates" },
+    { code: "CO-HRC-2.0", name: "Hot Rolled Coil 2.0mm", grade: "SS400", size: "2.0mm", length: "1000m", unit: "kg", stock_qty: 248300, min_stock: 120000, price_per_kg: 22.4, category: "Coils" },
+    { code: "CO-CRC-1.2", name: "Cold Rolled Coil 1.2mm", grade: "SPCC", size: "1.2mm", length: "1000m", unit: "kg", stock_qty: 164800, min_stock: 80000, price_per_kg: 26.8, category: "Coils" },
+    { code: "PI-GP50-SS400", name: "Galvanized Pipe 50mm", grade: "SS400", size: "50mm", length: "6m", unit: "kg", stock_qty: 24960, min_stock: 20000, price_per_kg: 1.82, category: "Pipes" },
+    { code: "PI-BS100-SS400", name: "Black Steel Pipe 100mm", grade: "SS400", size: "100mm", length: "6m", unit: "kg", stock_qty: 10900, min_stock: 10000, price_per_kg: 3.64, category: "Pipes" },
+    { code: "WR-SR9-SR24", name: "Wire Rod SR9", grade: "SR24", size: "9mm", length: "1000m", unit: "kg", stock_qty: 184600, min_stock: 80000, price_per_kg: 23.2, category: "Wire" },
+    { code: "AB-L50-SS400", name: "Angle Bar 50×50×5", grade: "SS400", size: "50×50×5mm", length: "6m", unit: "kg", stock_qty: 14460, min_stock: 20000, price_per_kg: 0.94, category: "Angle" },
+    { code: "CH-C100-SS400", name: "Channel C100×50", grade: "SS400", size: "100×50mm", length: "6m", unit: "kg", stock_qty: 6240, min_stock: 8000, price_per_kg: 2.84, category: "Channel" },
+    { code: "FT-FH250-A36", name: "Flat Bar 250", grade: "A36", size: "250×20mm", length: "6m", unit: "kg", stock_qty: 13350, min_stock: 10000, price_per_kg: 1.85, category: "Flat" },
+    { code: "TU-RHS100-SS400", name: "RHS Tube 100mm", grade: "SS400", size: "100×100mm", length: "6m", unit: "kg", stock_qty: 13000, min_stock: 8000, price_per_kg: 5.2, category: "Tube" },
+    { code: "SH-SQ40-SS400", name: "Square Hollow 40mm", grade: "SS400", size: "40×40mm", length: "6m", unit: "kg", stock_qty: 6600, min_stock: 10000, price_per_kg: 2.1, category: "Square" },
   ];
   };
 
