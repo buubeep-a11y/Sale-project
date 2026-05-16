@@ -1,99 +1,69 @@
 -- ============================================
 -- SteelFlow Supabase Migration Script
--- Run this in Supabase SQL Editor
+-- Safe version: ALTER existing tables (keeps data)
 -- ============================================
 
--- 1. Drop existing products table if you want to start fresh
--- WARNING: This will delete all existing product data!
-DROP TABLE IF EXISTS products CASCADE;
+-- ============================================
+-- OPTION 1: Add missing columns to existing tables
+-- (Use this if you already have data you want to keep)
+-- ============================================
 
--- 2. Create new products table with updated schema
+-- Add new columns to products table
+ALTER TABLE products
+  ADD COLUMN IF NOT EXISTS grade TEXT,
+  ADD COLUMN IF NOT EXISTS length TEXT,
+  ADD COLUMN IF NOT EXISTS price_per_kg NUMERIC DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW();
+
+-- Update unit default to 'kg' for new entries
+ALTER TABLE products ALTER COLUMN unit SET DEFAULT 'kg';
+
+-- Copy price_per_unit to price_per_kg if needed
+UPDATE products
+SET price_per_kg = price_per_unit
+WHERE price_per_kg = 0 AND price_per_unit > 0;
+
+-- ============================================
+-- OPTION 2: Fresh start - Drop and recreate
+-- (UNCOMMENT below if you want to start fresh)
+-- ============================================
+
+/*
+DROP TABLE IF EXISTS products CASCADE;
+DROP TABLE IF EXISTS customers CASCADE;
+
 CREATE TABLE products (
-    id BIGSERIAL PRIMARY KEY,
-    code VARCHAR(50) UNIQUE NOT NULL,
-    name VARCHAR(200) NOT NULL,
-    grade VARCHAR(50),
-    size VARCHAR(100),
-    length VARCHAR(100),
-    unit VARCHAR(20) DEFAULT 'kg',
-    price_per_kg DECIMAL(10, 2) NOT NULL DEFAULT 0,
-    stock_qty INTEGER NOT NULL DEFAULT 0,
-    min_stock INTEGER NOT NULL DEFAULT 0,
-    category VARCHAR(50),
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    grade TEXT,
+    size TEXT,
+    length TEXT,
+    unit TEXT DEFAULT 'kg',
+    price_per_kg NUMERIC NOT NULL DEFAULT 0,
+    stock_qty NUMERIC NOT NULL DEFAULT 0,
+    min_stock NUMERIC NOT NULL DEFAULT 0,
+    category TEXT NOT NULL,
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 3. Create index for faster lookups
-CREATE INDEX idx_products_code ON products(code);
-CREATE INDEX idx_products_category ON products(category);
-
--- 4. Drop existing customers table if needed
-DROP TABLE IF EXISTS customers CASCADE;
-
--- 5. Create customers table
 CREATE TABLE customers (
-    id BIGSERIAL PRIMARY KEY,
-    code VARCHAR(50) UNIQUE NOT NULL,
-    name VARCHAR(200) NOT NULL,
-    phone VARCHAR(50),
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    phone TEXT,
     address TEXT,
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
+*/
 
-CREATE INDEX idx_customers_code ON customers(code);
+-- ============================================
+-- Insert/Update sample product data (21 steel products)
+-- Uses ON CONFLICT to update if code already exists
+-- ============================================
 
--- 6. Create updated_at trigger function
-CREATE OR REPLACE FUNCTION update_updated_at_column()
-RETURNS TRIGGER AS $$
-BEGIN
-    NEW.updated_at = NOW();
-    RETURN NEW;
-END;
-$$ language 'plpgsql';
-
--- 7. Apply triggers
-CREATE TRIGGER update_products_updated_at
-    BEFORE UPDATE ON products
-    FOR EACH ROW
-    EXECUTE FUNCTION update_updated_at_column();
-
-CREATE TRIGGER update_customers_updated_at
-    BEFORE UPDATE ON customers
-    FOR EACH ROW
-    EXECUTE FUNCTION update_updated_at_column();
-
--- 8. Enable Row Level Security (RLS) - Optional but recommended
-ALTER TABLE products ENABLE ROW LEVEL SECURITY;
-ALTER TABLE customers ENABLE ROW LEVEL SECURITY;
-
--- 9. Create policies to allow public read/write (adjust as needed)
-CREATE POLICY "Allow public read access on products" ON products
-    FOR SELECT USING (true);
-
-CREATE POLICY "Allow public insert on products" ON products
-    FOR INSERT WITH CHECK (true);
-
-CREATE POLICY "Allow public update on products" ON products
-    FOR UPDATE USING (true);
-
-CREATE POLICY "Allow public delete on products" ON products
-    FOR DELETE USING (true);
-
-CREATE POLICY "Allow public read access on customers" ON customers
-    FOR SELECT USING (true);
-
-CREATE POLICY "Allow public insert on customers" ON customers
-    FOR INSERT WITH CHECK (true);
-
-CREATE POLICY "Allow public update on customers" ON customers
-    FOR UPDATE USING (true);
-
-CREATE POLICY "Allow public delete on customers" ON customers
-    FOR DELETE USING (true);
-
--- 10. Insert sample product data (21 steel products)
 INSERT INTO products (code, name, grade, size, length, unit, price_per_kg, stock_qty, min_stock, category) VALUES
 ('RB-DB10-SD40', 'Deformed Bar DB10', 'SD40', '10mm', '12m', 'kg', 24.8, 142500, 50000, 'Rebar'),
 ('RB-DB12-SD40', 'Deformed Bar DB12', 'SD40', '12mm', '12m', 'kg', 24.6, 186200, 60000, 'Rebar'),
@@ -115,9 +85,22 @@ INSERT INTO products (code, name, grade, size, length, unit, price_per_kg, stock
 ('CH-C100-SS400', 'Channel C100x50', 'SS400', '100x50mm', '6m', 'kg', 2.84, 6240, 8000, 'Channel'),
 ('FT-FH250-A36', 'Flat Bar 250', 'A36', '250x20mm', '6m', 'kg', 1.85, 13350, 10000, 'Flat'),
 ('TU-RHS100-SS400', 'RHS Tube 100mm', 'SS400', '100x100mm', '6m', 'kg', 5.2, 13000, 8000, 'Tube'),
-('SH-SQ40-SS400', 'Square Hollow 40mm', 'SS400', '40x40mm', '6m', 'kg', 2.1, 6600, 10000, 'Square');
+('SH-SQ40-SS400', 'Square Hollow 40mm', 'SS400', '40x40mm', '6m', 'kg', 2.1, 6600, 10000, 'Square')
+ON CONFLICT (code) DO UPDATE SET
+    name = EXCLUDED.name,
+    grade = EXCLUDED.grade,
+    size = EXCLUDED.size,
+    length = EXCLUDED.length,
+    unit = EXCLUDED.unit,
+    price_per_kg = EXCLUDED.price_per_kg,
+    stock_qty = EXCLUDED.stock_qty,
+    min_stock = EXCLUDED.min_stock,
+    category = EXCLUDED.category;
 
--- 11. Insert sample customer data (15 customers)
+-- ============================================
+-- Insert/Update sample customer data (15 customers)
+-- ============================================
+
 INSERT INTO customers (code, name, phone, address) VALUES
 ('C-0001', 'Bangkok Construction Co.', '02-555-1842', '123 Sukhumvit Road, Bangkok 10110'),
 ('C-0002', 'Siam Steel Builders', '02-512-7733', '456 Rama 9 Road, Bangkok 10320'),
@@ -133,12 +116,16 @@ INSERT INTO customers (code, name, phone, address) VALUES
 ('C-0012', 'Ubon Metal Fabrication', '045-241-3333', '333 Eastern Factory Zone, Ubon 34000'),
 ('C-0013', 'Prachuap Steel Center', '032-601-2222', '666 West Coast Industrial, Prachuap 77000'),
 ('C-0014', 'Lampang Steel Mills', '054-227-4444', '111 Northern Production, Lampang 52100'),
-('C-0015', 'Samut Prakan Heavy Ind.', '02-789-5555', '999 East Industrial Port, Samut Prakan 10540');
+('C-0015', 'Samut Prakan Heavy Ind.', '02-789-5555', '999 East Industrial Port, Samut Prakan 10540')
+ON CONFLICT (code) DO UPDATE SET
+    name = EXCLUDED.name,
+    phone = EXCLUDED.phone,
+    address = EXCLUDED.address;
 
 -- ============================================
--- Verification queries (run these to verify)
+-- Verification queries
 -- ============================================
 SELECT COUNT(*) AS products_count FROM products;
 SELECT COUNT(*) AS customers_count FROM customers;
-SELECT * FROM products LIMIT 5;
+SELECT code, name, grade, size, length, unit, price_per_kg, stock_qty FROM products LIMIT 5;
 SELECT * FROM customers LIMIT 5;
