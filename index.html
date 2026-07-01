@@ -613,6 +613,65 @@ const supabaseHelpers = {
     } catch (e) {
       return { success: false, error: e.message };
     }
+  },
+  async getOrders() {
+    try {
+      const { data, error } = await supabase.from('orders').select('*').order('order_date', { ascending: false });
+      if (error) throw error;
+      return (data || []).map(o => ({
+        id: o.code,
+        customer: o.customer_code,
+        date: o.order_date,
+        status: o.status,
+        items: Number(o.items) || 0,
+        total: Number(o.total) || 0,
+        advance: Number(o.advance) || 0,
+        paid: Number(o.paid) || 0,
+        dueDate: o.due_date || "—",
+        shipping: o.shipping_status || "—",
+      }));
+    } catch (e) {
+      console.error('Error fetching orders:', e);
+      return [];
+    }
+  },
+  async getShipments() {
+    try {
+      const { data, error } = await supabase.from('shipments').select('*');
+      if (error) throw error;
+      return (data || []).map(s => ({
+        id: s.code,
+        order: s.order_code,
+        driver: s.driver,
+        truck: s.truck,
+        route: s.route,
+        status: s.status,
+        eta: s.eta,
+        load: Number(s.load_tons) || 0,
+        progress: Number(s.progress) || 0,
+      }));
+    } catch (e) {
+      console.error('Error fetching shipments:', e);
+      return [];
+    }
+  },
+  async insertOrders(orders) {
+    try {
+      const { error } = await supabase.from('orders').upsert(orders, { onConflict: 'code' });
+      if (error) throw error;
+      return { success: true };
+    } catch (e) {
+      return { success: false, error: e.message };
+    }
+  },
+  async insertShipments(shipments) {
+    try {
+      const { error } = await supabase.from('shipments').upsert(shipments, { onConflict: 'code' });
+      if (error) throw error;
+      return { success: true };
+    } catch (e) {
+      return { success: false, error: e.message };
+    }
   }
 };
 
@@ -729,10 +788,20 @@ window.SteelData = (function() {
     return { d: i + 1, v: Math.max(0.4, base + noise) };
   });
 
+  const loadCached = (key, fallback) => {
+    const stored = localStorage.getItem(key);
+    if (stored) {
+      try { return JSON.parse(stored); } catch (e) { console.error('Error loading ' + key, e); }
+    }
+    return fallback;
+  };
+
   const products = loadProducts();
   const customers = loadCustomers();
+  const ordersData = loadCached('steelflow_orders', orders);
+  const shipmentsData = loadCached('steelflow_shipments', shipments);
 
-  return { fmtTHB, fmtNum, products, customers, orders, shipments, salesByMonth, categoryShare, daily, supabaseHelpers };
+  return { fmtTHB, fmtNum, products, customers, orders: ordersData, shipments: shipmentsData, salesByMonth, categoryShare, daily, supabaseHelpers };
 })();
 
 // Icons
@@ -1687,7 +1756,7 @@ const ImportPage = () => {
         } else {
           window.toast(`Error: ${result.error}`, "warn");
         }
-      } else {
+      } else if (importType === "customers") {
         const customers = rows.map((row, i) => ({
           code: row.code || row.Code || row.id || row.ID || `C-${String(i).padStart(4, '0')}`,
           name: row.name || row.Name || "",
@@ -1698,6 +1767,45 @@ const ImportPage = () => {
         const result = await supabaseHelpers.insertCustomers(customers);
         if (result.success) {
           window.toast(`✓ Imported ${customers.length} customers to Supabase!`, "ok");
+        } else {
+          window.toast(`Error: ${result.error}`, "warn");
+        }
+      } else if (importType === "orders") {
+        const orders = rows.map((row, i) => ({
+          code: row.code || row.Code || row.so || row.SO || row.doc_num || `SO-${i}`,
+          customer_code: row.customer_code || row.customer || row.Customer || row.customer_id || "",
+          order_date: row.order_date || row.date || row.Date || null,
+          status: row.status || row.Status || "Confirmed",
+          items: parseInt(row.items || row.Items || 0) || 0,
+          total: parseFloat(row.total || row.Total || 0) || 0,
+          advance: parseFloat(row.advance || row.Advance || 0) || 0,
+          paid: parseFloat(row.paid || row.Paid || 0) || 0,
+          due_date: row.due_date || row.dueDate || row.due || "",
+          shipping_status: row.shipping_status || row.shipping || row.Shipping || "",
+        }));
+
+        const result = await supabaseHelpers.insertOrders(orders);
+        if (result.success) {
+          window.toast(`✓ Imported ${orders.length} orders to Supabase!`, "ok");
+        } else {
+          window.toast(`Error: ${result.error}`, "warn");
+        }
+      } else {
+        const shipments = rows.map((row, i) => ({
+          code: row.code || row.Code || `SH-${i}`,
+          order_code: row.order_code || row.order || row.Order || "",
+          driver: row.driver || row.Driver || "",
+          truck: row.truck || row.Truck || "",
+          route: row.route || row.Route || "",
+          status: row.status || row.Status || "Scheduled",
+          eta: row.eta || row.ETA || "",
+          load_tons: parseFloat(row.load_tons || row.load || row.Load || 0) || 0,
+          progress: parseInt(row.progress || row.Progress || 0) || 0,
+        }));
+
+        const result = await supabaseHelpers.insertShipments(shipments);
+        if (result.success) {
+          window.toast(`✓ Imported ${shipments.length} shipments to Supabase!`, "ok");
         } else {
           window.toast(`Error: ${result.error}`, "warn");
         }
@@ -1717,10 +1825,18 @@ const ImportPage = () => {
       csv = "code,name,grade,size,length,unit,price_per_kg,stock_qty,min_stock,category\n";
       csv += "RB-DB10-SD40,Deformed Bar DB10,SD40,10mm,12m,kg,24.8,142500,50000,Rebar\n";
       csv += "HB-H200-SS400,H-Beam 200×200,SS400,200×200mm,10m,kg,8.4,12480,10000,Beams\n";
-    } else {
+    } else if (importType === "customers") {
       csv = "code,name,phone,address\n";
-      csv += "C-0001,Bangkok Construction Co.,02-555-1842,123 Sukhumvit Rd, Bangkok\n";
-      csv += "C-0002,Siam Steel Builders,02-512-7733,456 Rama 9 Rd, Bangkok\n";
+      csv += "C-0001,Bangkok Construction Co.,02-555-1842,123 Sukhumvit Rd Bangkok\n";
+      csv += "C-0002,Siam Steel Builders,02-512-7733,456 Rama 9 Rd Bangkok\n";
+    } else if (importType === "orders") {
+      csv = "code,customer_code,order_date,status,items,total,advance,paid,due_date,shipping_status\n";
+      csv += "SO-26-0814,C-0089,2026-05-15,Processing,4,1842000,920000,920000,2026-06-14,In transit\n";
+      csv += "SO-26-0813,C-0142,2026-05-15,Confirmed,6,2240000,672000,672000,2026-06-14,Scheduled\n";
+    } else {
+      csv = "code,order_code,driver,truck,route,status,eta,load_tons,progress\n";
+      csv += "SH-26-0421,SO-26-0814,Khun Surin,70-2841,Bangkok → Pathum Thani,In transit,Today 16:30,28.4,72\n";
+      csv += "SH-26-0420,SO-26-0810,Khun Adisorn,82-4419,Bangkok → Rayong,In transit,Tomorrow 09:00,18.2,45\n";
     }
 
     const blob = new Blob([csv], { type: 'text/csv' });
@@ -1736,7 +1852,7 @@ const ImportPage = () => {
       <div className="page-header">
         <div>
           <div className="page-title">Data Import</div>
-          <div className="page-sub">Upload CSV files to import products and customers</div>
+          <div className="page-sub">Upload CSV files to import products, customers, orders and shipments</div>
         </div>
       </div>
 
@@ -1745,7 +1861,7 @@ const ImportPage = () => {
         <div className="card mb-3">
           <div className="card-title mb-3">Select Data Type</div>
           <div style={{display:'flex', gap:12}}>
-            {["products", "customers"].map(type => (
+            {["products", "customers", "orders", "shipments"].map(type => (
               <button
                 key={type}
                 onClick={() => {
@@ -1762,7 +1878,7 @@ const ImportPage = () => {
                   borderColor: importType === type ? 'var(--cyan)' : 'var(--border)'
                 }}
               >
-                {type === "products" ? "📦 Products" : "👥 Customers"}
+                {type === "products" ? "📦 Products" : type === "customers" ? "👥 Customers" : type === "orders" ? "🧾 Orders" : "🚚 Shipments"}
               </button>
             ))}
           </div>
@@ -1867,9 +1983,11 @@ const App = () => {
   React.useEffect(() => {
     const loadData = async () => {
       try {
-        const [products, customers] = await Promise.all([
+        const [products, customers, orders, shipments] = await Promise.all([
           supabaseHelpers.getProducts(),
-          supabaseHelpers.getCustomers()
+          supabaseHelpers.getCustomers(),
+          supabaseHelpers.getOrders(),
+          supabaseHelpers.getShipments()
         ]);
         if (products.length > 0) {
           localStorage.setItem('steelflow_products', JSON.stringify(products));
@@ -1879,7 +1997,15 @@ const App = () => {
           localStorage.setItem('steelflow_customers', JSON.stringify(customers));
           window.SteelData.customers = customers;
         }
-        window.toast(`Synced from Supabase · ${products.length} products, ${customers.length} customers`, 'ok');
+        if (orders.length > 0) {
+          localStorage.setItem('steelflow_orders', JSON.stringify(orders));
+          window.SteelData.orders = orders;
+        }
+        if (shipments.length > 0) {
+          localStorage.setItem('steelflow_shipments', JSON.stringify(shipments));
+          window.SteelData.shipments = shipments;
+        }
+        window.toast(`Synced from Supabase · ${products.length} products, ${customers.length} customers, ${orders.length} orders, ${shipments.length} shipments`, 'ok');
       } catch (e) {
         console.error('Failed to load data:', e);
         window.toast('Using cached data', 'info');

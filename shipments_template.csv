@@ -1,0 +1,5 @@
+code,order_code,driver,truck,route,status,eta,load_tons,progress
+SH-26-0421,SO-26-0814,Khun Surin,70-2841,Bangkok - Pathum Thani,In transit,Today 16:30,28.4,72
+SH-26-0420,SO-26-0810,Khun Adisorn,82-4419,Bangkok - Rayong,In transit,Tomorrow 09:00,18.2,45
+SH-26-0419,SO-26-0813,Khun Wichai,70-3320,Bangkok - Samut Prakan,Loading,Today 14:00,32.6,18
+SH-26-0416,SO-26-0812,Khun Sak,82-7700,Bangkok - Sriracha,Delivered,Delivered 09:42,14.8,100

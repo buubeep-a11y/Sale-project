@@ -9,15 +9,19 @@ SteelFlow is a sales report system for steel factory with:
 
 ## 📁 Files in This Project
 
-| File | Purpose |
-|------|---------|
-| `index.html` | Main application (React app) |
-| `vercel.json` | Vercel deployment config |
-| `supabase_migration.sql` | Database schema setup |
-| `products_template.csv` | Product data template (CSV) |
-| `products_template.xlsx` | Product data template (Excel) |
-| `customers_template.csv` | Customer data template (CSV) |
-| `customers_template.xlsx` | Customer data template (Excel) |
+> ⚠️ **สำคัญ:** เว็บที่ deploy บน Vercel ใช้ **`index.html` ไฟล์เดียวเท่านั้น** (ทุกอย่างรวมอยู่ในไฟล์นี้)
+> ไฟล์ `.jsx` (`app.jsx`, `page-orders.jsx`, `page-shipping.jsx` ฯลฯ) และ `data.js` เป็น **ไฟล์เก่าที่ไม่ได้ใช้แล้ว** — แก้แล้วไม่มีผลกับเว็บ จะลบทิ้งก็ได้
+
+| File | Purpose | ใช้งานจริง? |
+|------|---------|:---:|
+| `index.html` | Main application (React app) | ✅ ใช้ |
+| `vercel.json` | Vercel deployment config | ✅ ใช้ |
+| `supabase_migration.sql` | Database schema setup (products, customers, orders, shipments) | ✅ ใช้ |
+| `products_template.csv` | Product data template | ✅ ใช้ |
+| `customers_template.csv` | Customer data template | ✅ ใช้ |
+| `orders_template.csv` | **Orders** data template (ใหม่) | ✅ ใช้ |
+| `shipments_template.csv` | **Shipments** data template (ใหม่) | ✅ ใช้ |
+| `*.jsx`, `data.js` | ไฟล์ต้นฉบับเก่า | ❌ ไม่ใช้ |
 
 ## 🚀 Step-by-Step Setup
 
@@ -106,6 +110,54 @@ If you already have it on Vercel:
 | `name` | Text | Bangkok Construction Co. |
 | `phone` | Text | 02-555-1842 |
 | `address` | Text | 123 Sukhumvit Road... |
+
+### Orders Table Columns (ใหม่):
+| Column | Type | Example |
+|--------|------|---------|
+| `code` | Text (unique) | SO-26-0814 |
+| `customer_code` | Text | C-0002 (โยงกับ customers.code) |
+| `order_date` | Date | 2026-05-15 |
+| `status` | Text | Quote / Confirmed / Processing / Shipped / Completed / Overdue |
+| `items` | Number | 4 |
+| `total` | Number | 1842000 |
+| `advance` | Number | 920000 |
+| `paid` | Number | 920000 |
+| `due_date` | Text | 2026-06-14 หรือ "Paid" |
+| `shipping_status` | Text | Scheduled / Preparing / In transit / Delivered |
+
+### Shipments Table Columns (ใหม่):
+| Column | Type | Example |
+|--------|------|---------|
+| `code` | Text (unique) | SH-26-0421 |
+| `order_code` | Text | SO-26-0814 (โยงกับ orders.code) |
+| `driver` | Text | Khun Surin |
+| `truck` | Text | 70-2841 |
+| `route` | Text | Bangkok - Rayong |
+| `status` | Text | Scheduled / Loading / In transit / Delivered |
+| `eta` | Text | Today 16:30 |
+| `load_tons` | Number | 28.4 |
+| `progress` | Number (0-100) | 72 |
+
+---
+
+## 🔁 วิธีอัปเดตข้อมูลทุกวัน (Daily Update) — ตอบโจทย์ "ออเดอร์/การจัดส่งไม่อัปเดต"
+
+ทุกอย่างอัปเดตผ่านที่เดียว: หน้า **Data Import** ในเว็บ ไม่ต้องแก้โค้ด ไม่ต้อง deploy ใหม่
+
+1. Export ข้อมูลจาก **SAP B1** ออกมาเป็น CSV/Excel (ออเดอร์ + การจัดส่งของวันนั้น)
+2. จัดคอลัมน์ให้ตรงกับ template (ดาวน์โหลด template ได้จากปุ่มในหน้า Data Import หรือใช้ `orders_template.csv` / `shipments_template.csv` ในโฟลเดอร์นี้)
+3. เปิดเว็บ → เมนู **Data Import**
+4. เลือกประเภท: 🧾 **Orders** หรือ 🚚 **Shipments**
+5. อัปโหลดไฟล์ CSV → กด **Import**
+6. Refresh เว็บ ข้อมูลใหม่จะขึ้นทันที (ทั้งหน้า Orders, Shipping และ Dashboard)
+
+**หัวใจสำคัญ:** ระบบใช้ `code` เป็นตัวอ้างอิง (upsert)
+- ถ้า `code` เดิม → **อัปเดตทับของเก่า** (แก้สถานะ/ยอดเงิน/การจัดส่งได้)
+- ถ้า `code` ใหม่ → **เพิ่มรายการใหม่**
+
+ดังนั้นอัปโหลดไฟล์เดิมซ้ำทุกวันได้เลย ไม่เกิดข้อมูลซ้ำ
+
+> 💡 **อนาคต:** เมื่อเชื่อม SAP B1 ตรงกับ Supabase ให้ยิงข้อมูลลงตาราง `orders`/`shipments` (คอลัมน์ตามด้านบน) หน้าเว็บจะอัปเดตอัตโนมัติโดยไม่ต้องอัปโหลด CSV อีก — โครงสร้างตารางเดิมใช้ต่อได้เลย
 
 ## 💡 How to Add More Data
 

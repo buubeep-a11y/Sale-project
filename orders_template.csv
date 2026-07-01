@@ -1,0 +1,6 @@
+code,customer_code,order_date,status,items,total,advance,paid,due_date,shipping_status
+SO-26-0814,C-0002,2026-05-15,Processing,4,1842000,920000,920000,2026-06-14,In transit
+SO-26-0813,C-0001,2026-05-15,Confirmed,6,2240000,672000,672000,2026-06-14,Scheduled
+SO-26-0812,C-0003,2026-05-14,Shipped,3,982000,294600,982000,Paid,Delivered
+SO-26-0811,C-0004,2026-05-14,Processing,8,3120000,1248000,1248000,2026-06-13,Preparing
+SO-26-0810,C-0002,2026-05-13,Shipped,5,1640000,492000,492000,2026-06-12,In transit
